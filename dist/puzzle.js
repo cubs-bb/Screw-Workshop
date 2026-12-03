@@ -159,10 +159,14 @@
 
   function makeLevel(spec, index) {
     let total = 0;
+    const scale = 1.5;
     const level = {
       name: spec.name, mode: spec.mode, tip: spec.tip, reward: spec.mode === "奖励" ? 30 : 20,
       plates: spec.rows.map(([x, y, w, angle, offsets, material, releaseSide, h = 57], id) => ({
-        id, x, y, w, h, angle, releaseSide, material, holes: offsets.map(offset => ({ id: total++, offset }))
+        id, material, releaseSide, angle: angle + 90, w: w * scale, h: h * scale,
+        x: width / 2 - (y - 194) * scale,
+        y: height * .485 + (x - 330) * scale,
+        holes: offsets.map(offset => ({ id: total++, offset: offset * scale }))
       }))
     };
     level.total = total;
@@ -201,6 +205,12 @@
 
   function board(level, state) {
     return geometry(level, state.mask, state.broken, state.angles);
+  }
+
+  function portraitState(level, previous) {
+    const rotated = { ...previous, angles: previous.angles.map(angle => angle + 90) };
+    const settled = physics.settle(level, rotated, rotated.mask, rotated.broken);
+    return { ...rotated, angles: settled.angles };
   }
 
   function sortScrews(level, state, events) {
@@ -313,7 +323,7 @@
     return dfs(start);
   }
 
-  const api = { width, height, palette, materials: plates, levels: levels.map(makeLevel), board, initial, take, extend, breakPlate, solve };
+  const api = { width, height, palette, materials: plates, levels: levels.map(makeLevel), board, initial, portraitState, take, extend, breakPlate, solve };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WorkshopPuzzle = api;
 })(globalThis);

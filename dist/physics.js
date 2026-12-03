@@ -1,13 +1,13 @@
 (function (root) {
   "use strict";
 
-  const width = 660;
-  const height = 388;
-  const frame = { left: 12, right: 648, top: 8, bottom: 382 };
+  const width = 630;
+  const height = 1120;
+  const frame = { left: 12, right: 618, top: 14, bottom: 1106 };
   const ticks = 4;
   const clearance = 1;
-  const headRadius = 17;
-  const driverClearance = 8;
+  const headRadius = 25.5;
+  const driverClearance = 12;
   const radians = angle => angle * Math.PI / 180;
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const normalAngle = angle => ((angle + 180) % 360 + 360) % 360 - 180;
@@ -115,9 +115,10 @@
 
     for (const body of hinged) {
       const { plate, pin } = body;
-      let delta = normalAngle((pin.offset < 0 ? 90 : -90) - plate.angle);
+      const angle = angles[plate.id];
+      let delta = normalAngle((pin.offset < 0 ? 90 : -90) - angle);
       if (delta === -180 && plate.releaseSide > 0) delta = 180;
-      body.target = Math.round((plate.angle + delta) * ticks);
+      body.target = Math.round((angle + delta) * ticks);
       body.neighbors = bodies.filter(other => other && other !== body && other.plate.layer === plate.layer);
       body.posts = level.plates.flatMap(other => other.id !== plate.id && other.layer === plate.layer ?
         other.holes.filter(hole => contains(mask, hole.id)) : []);

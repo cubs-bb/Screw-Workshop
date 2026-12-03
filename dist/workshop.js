@@ -18,7 +18,7 @@
   };
 
   function fresh() {
-    return { version: 2, index: 0, state: puzzle.initial(levels[0]), cleared: [], coins: 80,
+    return { version: 2, layout: "portrait", index: 0, state: puzzle.initial(levels[0]), cleared: [], coins: 80,
       inventory: { drill: 1, hammer: 1, magnet: 1, box: 1 }, streak: 0, sound: true };
   }
 
@@ -29,7 +29,12 @@
   function load() {
     const current = read(storageKey);
     if (current?.version === 2 && levels[current.index] && current.state?.angles?.length === levels[current.index].plates.length &&
-      current.inventory && Array.isArray(current.cleared)) return { data: current, updated: false };
+      current.inventory && Array.isArray(current.cleared)) {
+      if (current.layout === "portrait") return { data: current, updated: false };
+      current.state = puzzle.portraitState(levels[current.index], current.state);
+      current.layout = "portrait";
+      return { data: current, migrated: true, updated: false };
+    }
     const legacy = read("screw-workshop-v1");
     if (legacy?.version !== 1 || !levels[legacy.index]) return { data: fresh(), updated: false };
 
@@ -660,7 +665,7 @@
     const rect = board.getBoundingClientRect();
     const x = (event.clientX - rect.left) * puzzle.width / rect.width;
     const y = (event.clientY - rect.top) * puzzle.height / rect.height;
-    if (puzzle.board(level(), state()).screws.some(screw => screw.covered && Math.hypot(x - screw.x, y - screw.y) < 20)) {
+    if (puzzle.board(level(), state()).screws.some(screw => screw.covered && Math.hypot(x - screw.x, y - screw.y) < 30)) {
       message("这颗螺丝还被挡板压着，先移开上层挡板。");
     }
   });

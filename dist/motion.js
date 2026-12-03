@@ -61,8 +61,7 @@
   }
 
   function drop(el, board, angle, type, signal) {
-    const centerY = parseFloat(el.style.top) / 100 * board.clientHeight;
-    const distance = board.clientHeight - centerY + el.getBoundingClientRect().height / 2 + 34;
+    const distance = board.getBoundingClientRect().bottom - el.getBoundingClientRect().top + 34;
     const shift = angle > 0 ? 10 : -10;
     const travel = (x, y, rotate, scale = 1) =>
       "translate(calc(-50% + " + x + "px), calc(-50% + " + y + "px)) rotate(" + rotate + "deg) scale(" + scale + ")";
