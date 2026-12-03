@@ -1,8 +1,8 @@
 (function (root) {
   "use strict";
 
-  const width = 660;
-  const height = 388;
+  const physics = typeof module !== "undefined" && module.exports ? require("./physics.js") : root.WorkshopPhysics;
+  const { width, height, geometry } = physics;
   const palette = {
     coral: { name: "珊瑚红", light: "#ffb1a0", color: "#fa705a", dark: "#b73e2c", cut: "cross" },
     teal: { name: "薄荷绿", light: "#a8f6dd", color: "#46c8a0", dark: "#187b63", cut: "slash" },
@@ -157,46 +157,12 @@
     }
   ];
 
-  const rotate = (x, y, angle) => {
-    const radians = angle * Math.PI / 180;
-    return { x: x * Math.cos(radians) - y * Math.sin(radians), y: x * Math.sin(radians) + y * Math.cos(radians) };
-  };
-
-  function geometry(level, mask, broken = {}) {
-    const currentPlates = level.plates.map(plate => {
-      const remaining = plate.holes.filter(hole => mask & (1 << hole.id));
-      const hinged = remaining.length === 1 && plate.holes.length > 1;
-      const angle = plate.angle + (hinged ? plate.swing : 0);
-      const pivot = hinged ? remaining[0].offset : 0;
-      const original = rotate(pivot, 0, plate.angle);
-      const shifted = rotate(pivot, 0, angle);
-      const pose = broken[plate.id] ?? { x: plate.x + original.x - shifted.x, y: plate.y + original.y - shifted.y, angle };
-      return { ...plate, ...pose, hinged, remaining, present: remaining.length > 0 && !broken[plate.id] };
-    });
-
-    const screws = currentPlates.flatMap(plate => plate.holes.map(hole => {
-      const local = rotate(hole.offset, 0, plate.angle);
-      const x = plate.x + local.x;
-      const y = plate.y + local.y;
-      const covered = currentPlates.slice(plate.id + 1).some(upper => {
-        if (!upper.present) return false;
-        const point = rotate(x - upper.x, y - upper.y, -upper.angle);
-        const rounded = 24;
-        const extentX = Math.max(0, Math.abs(point.x) - (upper.w / 2 - rounded));
-        const extentY = Math.max(0, Math.abs(point.y) - (upper.h / 2 - rounded));
-        return Math.hypot(extentX, extentY) <= rounded + 8;
-      });
-      return { ...hole, plate: plate.id, x, y, covered, present: Boolean(mask & (1 << hole.id)) };
-    }));
-    return { plates: currentPlates, screws, available: screws.filter(screw => screw.present && !screw.covered) };
-  }
-
   function makeLevel(spec, index) {
     let total = 0;
     const level = {
       name: spec.name, mode: spec.mode, tip: spec.tip, reward: spec.mode === "奖励" ? 30 : 20,
-      plates: spec.rows.map(([x, y, w, angle, offsets, material, swing, h = 57], id) => ({
-        id, x, y, w, h, angle, swing, material, holes: offsets.map(offset => ({ id: total++, offset }))
+      plates: spec.rows.map(([x, y, w, angle, offsets, material, releaseSide, h = 57], id) => ({
+        id, x, y, w, h, angle, releaseSide, material, holes: offsets.map(offset => ({ id: total++, offset }))
       }))
     };
     level.total = total;
@@ -205,30 +171,39 @@
     const colorOffset = index < 2 ? index : (index * 2) % availableColors.length;
     const colors = spec.colors ?? Array.from({ length: total / 3 }, (_, i) => availableColors[(i + colorOffset) % availableColors.length]);
     level.boxes = colors.map((color, id) => ({ color, id }));
+    physics.prepare(level);
+    const holes = level.plates.flatMap(plate => plate.holes);
+    const route = [];
+    let state = initial(level);
+    while (state.mask) {
+      const available = board(level, state).available;
+      const screw = available.sort((a, b) => b.layer - a.layer || b.id - a.id)[0];
+      if (!screw) throw new Error("挡板无法拆解：" + level.name);
+      route.push(screw.id);
+      const mask = state.mask & ~(1 << screw.id);
+      state = { ...state, angles: physics.settle(level, state, mask, state.broken).angles, mask };
+    }
+    level.route = route;
+    // Borrowed colors raise buffer pressure without invalidating the reachable route.
     const placement = colors.flatMap(color => [color, color, color]);
     for (const [early, future] of spec.borrow ?? []) {
       const late = future * 3;
       [placement[early], placement[late]] = [placement[late], placement[early]];
     }
-    const route = [];
-    for (let mask = level.fullMask; mask;) {
-      const { available } = geometry(level, mask);
-      const screw = available.at(-1);
-      if (!screw) throw new Error("挡板无法拆解：" + level.name);
-      level.plates[screw.plate].holes.find(hole => hole.id === screw.id).color = placement[route.length];
-      route.push(screw.id);
-      mask &= ~(1 << screw.id);
-    }
-    level.route = route;
+    route.forEach((id, order) => { holes[id].color = placement[order]; });
     return level;
   }
 
   function initial(level) {
     return { mask: level.fullMask, active: level.boxes.slice(0, 2).map(box => ({ ...box, count: 0 })), next: 2, buffer: [],
-      capacity: 5, boxCount: 2, broken: {}, status: "playing", turns: 0 };
+      capacity: 5, boxCount: 2, broken: {}, angles: level.plates.map(plate => plate.angle), status: "playing", turns: 0 };
   }
 
-  function sortScrews(level, state) {
+  function board(level, state) {
+    return geometry(level, state.mask, state.broken, state.angles);
+  }
+
+  function sortScrews(level, state, events) {
     const active = state.active;
     let moved = true;
     while (moved) {
@@ -239,6 +214,7 @@
         while (box.count < 3) {
           const buffered = state.buffer.indexOf(box.color);
           if (buffered === -1) break;
+          events?.push({ type: "shelve", color: box.color, fromBuffer: buffered, lane: i, slot: box.count });
           state.buffer.splice(buffered, 1);
           box.count++;
           moved = true;
@@ -246,6 +222,7 @@
         if (box.count === 3) {
           const incoming = level.boxes[state.next];
           active[i] = incoming ? { ...incoming, count: 0 } : null;
+          events?.push({ type: "swap", lane: i, box: active[i] ? { ...active[i] } : null });
           if (incoming) state.next++;
           moved = true;
         }
@@ -256,37 +233,76 @@
     return state;
   }
 
-  function take(level, state, screw) {
+  function take(level, state, screw, trace = false) {
     const next = { ...state, mask: state.mask & ~(1 << screw.id), turns: state.turns + 1,
       active: state.active.map(box => box && { ...box }), buffer: [...state.buffer] };
-    const target = next.active.find(box => box?.color === screw.color);
-    if (target) target.count++;
-    else next.buffer.push(screw.color);
-    return sortScrews(level, next);
+    const sorting = trace ? [] : null;
+    const lane = next.active.findIndex(box => box?.color === screw.color);
+    if (lane >= 0) {
+      sorting?.push({ type: "shelve", color: screw.color, screw: screw.id, lane, slot: next.active[lane].count });
+      next.active[lane].count++;
+    } else {
+      sorting?.push({ type: "store", color: screw.color, screw: screw.id, slot: next.buffer.length });
+      next.buffer.push(screw.color);
+    }
+    sortScrews(level, next, sorting);
+    const settled = physics.settle(level, state, next.mask, next.broken, trace);
+    next.angles = settled.angles;
+    return trace ? { state: next, sorting, motions: settled.motions } : next;
   }
 
-  function extend(level, state, type) {
-    if (type === "drill" && state.capacity < 7) return sortScrews(level, { ...state, capacity: state.capacity + 1,
-      active: state.active.map(box => box && { ...box }), buffer: [...state.buffer] });
-    if (type !== "box" || state.boxCount >= 3 || state.next >= level.boxes.length) return null;
-    return sortScrews(level, { ...state, boxCount: 3, next: state.next + 1, buffer: [...state.buffer],
-      active: [...state.active.map(box => box && { ...box }), { ...level.boxes[state.next], count: 0 }] });
+  function extend(level, state, type, trace = false) {
+    const active = state.active.map(box => box && { ...box });
+    const next = { ...state, buffer: [...state.buffer], active };
+    const sorting = trace ? [] : null;
+    if (type === "drill" && state.capacity < 7) {
+      next.capacity++;
+      sorting?.push({ type: "expand" });
+    } else if (type === "box" && state.boxCount < 3 && state.next < level.boxes.length) {
+      const box = { ...level.boxes[state.next], count: 0 };
+      next.boxCount++;
+      next.next++;
+      active.push(box);
+      sorting?.push({ type: "swap", lane: 2, box: { ...box } });
+    } else return null;
+    sortScrews(level, next, sorting);
+    return trace ? { state: next, sorting, motions: [] } : next;
+  }
+
+  function breakPlate(level, state, id) {
+    const broken = { ...state.broken, [id]: true };
+    const { angles, motions } = physics.settle(level, state, state.mask, broken, true);
+    return { state: { ...state, broken, angles }, sorting: [], motions };
+  }
+
+  function tryRoute(level, state, route) {
+    const remaining = route.filter(id => state.mask & (1 << id));
+    for (const id of remaining) {
+      if (state.status !== "playing") return null;
+      const screw = board(level, state).available.find(item => item.id === id);
+      if (!screw) return null;
+      state = take(level, state, screw);
+    }
+    return state.status === "won" ? remaining : null;
   }
 
   function solve(level, start, limit = 14000) {
+    const witnessed = tryRoute(level, start, level.route);
+    if (witnessed) return witnessed;
     const visited = new Set();
     const boards = new Map();
     let steps = 0;
     function dfs(state) {
       if (state.status === "won") return [];
       if (state.status === "lost" || steps++ >= limit) return null;
-      const key = state.mask + "/" + state.next + "/" + state.active.map(b => b ? b.id + "." + b.count : "-").join(",") +
+      const poseKey = state.mask + "/" + state.angles.join(",");
+      const key = poseKey + "/" + state.next + "/" + state.active.map(b => b ? b.id + "." + b.count : "-").join(",") +
         "/" + [...state.buffer].sort().join(",");
       if (visited.has(key)) return null;
       visited.add(key);
-      if (!boards.has(state.mask)) boards.set(state.mask, geometry(level, state.mask, state.broken).available);
+      if (!boards.has(poseKey)) boards.set(poseKey, board(level, state).available);
       const matches = screw => Number(state.active.some(box => box?.color === screw.color));
-      const options = [...boards.get(state.mask)].sort((a, b) => matches(b) - matches(a) || b.plate - a.plate || b.id - a.id);
+      const options = [...boards.get(poseKey)].sort((a, b) => matches(b) - matches(a) || b.layer - a.layer || b.id - a.id);
       for (const screw of options) {
         const result = dfs(take(level, state, screw));
         if (result) return [screw.id, ...result];
@@ -297,7 +313,7 @@
     return dfs(start);
   }
 
-  const api = { width, height, palette, materials: plates, levels: levels.map(makeLevel), geometry, initial, take, extend, solve };
+  const api = { width, height, palette, materials: plates, levels: levels.map(makeLevel), board, initial, take, extend, breakPlate, solve };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.WorkshopPuzzle = api;
 })(globalThis);
