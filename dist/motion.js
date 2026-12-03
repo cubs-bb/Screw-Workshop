@@ -101,7 +101,7 @@
         { transform: at(dx * .52 + side, dy * .48 - crest, spin * .79, (landingScale + 1) / 2 + .13), offset: .60, easing: "ease-out" },
         { transform: at(dx, dy, spin, landingScale * 1.07), offset: .91, easing: "ease-in" },
         { transform: at(dx, dy, spin, landingScale), offset: 1 }
-      ], { duration: fromBoard ? 455 : 325, fill: "both" }, signal);
+      ], { duration: fromBoard ? 320 : 235, fill: "both" }, signal);
     } finally {
       token.remove();
     }

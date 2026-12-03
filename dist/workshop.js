@@ -158,9 +158,9 @@
     }));
   }
 
-  function renderBoard(visible = state()) {
+  function renderBoard() {
     if (builtFor !== save.index) buildBoard();
-    const current = puzzle.board(level(), visible);
+    const current = puzzle.board(level(), state());
     board.setAttribute("aria-busy", String(Boolean(presentation)));
     for (const plate of current.plates) {
       const part = parts[plate.id];
@@ -170,13 +170,30 @@
       part.disabled = Boolean(presentation) || !hammerSelected || !plate.present;
       part.tabIndex = part.disabled ? -1 : 0;
     }
-    for (const screw of current.screws) {
+    renderScrews(current);
+  }
+
+  function renderScrews(current) {
+    const logical = state();
+    const moving = presentation?.mechanical;
+    const drawn = moving ? {
+      ...logical, mask: logical.mask | moving.fallingPins, angles: moving.angles, broken: moving.broken
+    } : logical;
+    for (const screw of (current ?? puzzle.board(level(), drawn)).screws) {
       const head = screws[screw.id];
-      head.hidden = !screw.present;
-      head.dataset.covered = String(screw.covered);
-      head.disabled = Boolean(presentation) || screw.covered || state().status !== "playing";
-      head.tabIndex = head.disabled ? -1 : 0;
-      head.setAttribute("aria-hidden", String(screw.covered));
+      const hidden = !(logical.mask & (1 << screw.id));
+      if (head.hidden !== hidden) head.hidden = hidden;
+      const covered = String(screw.covered);
+      const disabled = screw.covered || logical.status !== "playing";
+      if (head.disabled !== disabled) {
+        head.disabled = disabled;
+        head.tabIndex = disabled ? -1 : 0;
+      }
+      if (head.dataset.covered !== covered) {
+        head.dataset.covered = covered;
+        head.setAttribute("aria-hidden", covered);
+      }
+      head.classList.toggle("queued", Boolean(presentation?.taps.has(screw.id)));
       head.classList.toggle("suggested", suggested === screw.id && !head.disabled);
     }
   }
@@ -224,19 +241,22 @@
   function renderRacks() {
     racks.dataset.size = state().boxCount;
     racks.replaceChildren(...state().active.map(lane));
-    const queued = level().boxes.length - state().next;
-    byId("box-queue").textContent = queued ? "还有 " + queued + " 盒" : "最后一批";
+  }
+
+  function labelBuffer(buffer, capacity) {
+    const filled = buffer.filter(Boolean);
+    bufferSlots.setAttribute("aria-label", "暂存：" + (filled.map(color => palette[color].name).join("、") || "空"));
+    byId("buffer-count").textContent = filled.length + " / " + capacity;
+    bufferSlots.closest(".buffer").classList.toggle("danger", filled.length >= capacity - 1);
+    byId("buffer-note").textContent = filled.length >= capacity - 1 ? "所剩空位不多" : "无同色盒时先放这里";
   }
 
   function writeBuffer(buffer, capacity) {
     bufferSlots.replaceChildren(...Array.from({ length: capacity }, (_, i) => slot(buffer[i])));
-    bufferSlots.setAttribute("aria-label", "暂存：" + (buffer.map(color => palette[color].name).join("、") || "空"));
-    byId("buffer-count").textContent = buffer.length + " / " + capacity;
-    bufferSlots.closest(".buffer").classList.toggle("danger", buffer.length >= capacity - 1);
-    byId("buffer-note").textContent = buffer.length >= capacity - 1 ? "所剩空位不多" : "无同色盒时先放这里";
+    labelBuffer(buffer, capacity);
   }
 
-  function renderProgress() {
+  function renderProgress(updateBuffer = true) {
     const { turns, status, capacity, buffer } = state();
     byId("level-counter").textContent = "第 " + String(save.index + 1).padStart(2, "0") + " 关";
     byId("level-mode").textContent = level().mode;
@@ -245,10 +265,12 @@
     byId("progress-count").textContent = turns + " / " + level().total;
     byId("progress-bar").max = level().total;
     byId("progress-bar").value = turns;
-    writeBuffer(buffer, capacity);
+    const queued = level().boxes.length - state().next;
+    byId("box-queue").textContent = queued ? "还有 " + queued + " 盒" : "最后一批";
+    if (updateBuffer) writeBuffer(buffer, capacity);
     const tip = status === "won" ? "所有螺丝都已装盒。" : status === "lost" ? "暂存槽已满，可用钻头继续或重来。" : level().tip;
     byId("status-copy").textContent = note || tip;
-    byId("restart").innerHTML = status === "won" && save.index < levels.length - 1 ?
+    byId("restart").innerHTML = !presentation && status === "won" && save.index < levels.length - 1 ?
       "下一关" : '<span aria-hidden="true">↻</span>重来';
   }
 
@@ -312,64 +334,86 @@
     return el?.querySelector(".fastener")?.getBoundingClientRect();
   }
 
-  async function sortAnimation(events, before, source, signal) {
-    const tray = before.active.map(box => box && { ...box });
-    const buffer = [...before.buffer];
-    let capacity = before.capacity;
-    for (const event of events) {
-      if (signal.aborted) return;
-      if (event.type === "expand") {
-        capacity++;
-        writeBuffer(buffer, capacity);
-      } else if (event.type === "swap") {
-        const rail = racks.children[event.lane];
-        if (rail) {
-          const outgoing = rail.firstElementChild;
-          play("box");
-          await motion.frames(outgoing, [
-            { transform: "translateX(0) rotate(0)" }, { transform: "translateX(45%) rotate(2deg)", opacity: 0 }
-          ], { duration: 145, easing: "ease-in" }, signal);
-        }
-        if (signal.aborted) return;
-        tray[event.lane] = event.box;
-        if (!rail) {
-          racks.dataset.size = "3";
-          racks.append(lane(event.box));
-        } else rail.replaceChildren(createRack(event.box));
-        await motion.frames(racks.children[event.lane].firstElementChild, [
-          { transform: "translateX(-32%)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 }
-        ], { duration: 180, easing: "cubic-bezier(.18,.84,.35,1)" }, signal);
-      } else {
-        const box = event.type === "shelve" ? racks.children[event.lane].firstElementChild : null;
-        const target = box ? box.querySelectorAll(".hole")[event.slot] : bufferSlots.children[event.slot];
-        const fromBoard = event.screw !== undefined;
-        const from = fromBoard ? source : flightFrom(bufferSlots.children[event.fromBuffer]);
-        if (!fromBoard) bufferSlots.children[event.fromBuffer].classList.add("in-flight");
-        if (from?.width && target) {
-          const flying = fastener(event.color, "flying");
-          await motion.fly(flying, from, target.getBoundingClientRect(), fromBoard, signal);
-        }
-        if (signal.aborted) return;
-        if (box) {
-          fillHole(target, event.color);
-          tray[event.lane].count++;
-          labelRack(box, tray[event.lane]);
-          if (!fromBoard) buffer.splice(event.fromBuffer, 1);
-        } else buffer.push(event.color);
-        writeBuffer(buffer, capacity);
-        play(box ? "land" : "buffer");
-        const landed = (box ? target : bufferSlots.children[event.slot]).querySelector(".fastener");
-        await motion.frames(landed, [
-          { transform: "scale(1,.88)", filter: "brightness(1.18)" },
-          { transform: "scale(.94,1.08)", offset: .45 }, { transform: "scale(1,1)" }
-        ], { duration: 125, easing: "ease-out" }, signal);
-      }
+  async function placeScrew(token, event) {
+    const { sorting, controller: { signal } } = token;
+    const box = event.type === "shelve" ? racks.children[event.lane].firstElementChild : null;
+    const target = box ? box.querySelectorAll(".hole")[event.slot] : bufferSlots.children[event.slot];
+    const fromBoard = event.screw !== undefined;
+    const buffered = fromBoard ? null : bufferSlots.children[event.fromBuffer];
+    const from = fromBoard ? event.source : flightFrom(buffered);
+    if (from?.width) {
+      buffered?.classList.add("in-flight");
+      await motion.fly(fastener(event.color, "flying"), from, target.getBoundingClientRect(), fromBoard, signal);
     }
+    if (signal.aborted) return;
+    fillHole(target, event.color);
+    if (box) {
+      labelRack(box, { color: event.color, count: Number(box.dataset.count) + 1 });
+    } else {
+      sorting.buffer[event.slot] = event.color;
+      labelBuffer(sorting.buffer, sorting.capacity);
+    }
+    if (buffered) {
+      sorting.buffer.splice(event.fromBuffer, 1);
+      writeBuffer(sorting.buffer, sorting.capacity);
+    }
+    play(box ? "land" : "buffer");
+    target.firstElementChild.classList.add("landed");
   }
 
-  async function plateAnimation(events, next, signal, extracting) {
-    if (!events.length) return;
-    if (extracting) await motion.pause(105, signal);
+  async function changeRack(token, event) {
+    const { sorting, controller: { signal } } = token;
+    if (event.type === "expand") {
+      sorting.capacity++;
+      writeBuffer(sorting.buffer, sorting.capacity);
+      return;
+    }
+    if (event.type === "shelve") return placeScrew(token, event);
+    const rail = racks.children[event.lane];
+    if (rail) {
+      await motion.pause(96, signal);
+      if (signal.aborted) return;
+      play("box");
+      await motion.frames(rail.firstElementChild, [
+        { transform: "translateX(0)" }, { transform: "translateX(45%)", opacity: 0 }
+      ], { duration: 100, easing: "ease-in" }, signal);
+    }
+    if (signal.aborted) return;
+    if (rail) rail.replaceChildren(createRack(event.box));
+    else {
+      racks.dataset.size = "3";
+      racks.append(lane(event.box));
+    }
+    await motion.frames(racks.children[event.lane].firstElementChild, [
+      { transform: "translateX(-32%)", opacity: 0 }, { transform: "translateX(0)", opacity: 1 }
+    ], { duration: 125, easing: "ease-out" }, signal);
+  }
+
+  function sortScrews(token) {
+    const { sorting } = token;
+    if (presentation !== token || sorting.changingRack) return;
+    // Board screws have distinct destinations until a rack swap or a buffer transfer changes the slots.
+    while (sorting.events[0]?.screw !== undefined) {
+      const flight = placeScrew(token, sorting.events.shift());
+      sorting.flights.add(flight);
+      flight.then(() => {
+        sorting.flights.delete(flight);
+        sortScrews(token);
+      }, error => recoverPresentation(token, error));
+    }
+    if (sorting.flights.size) return;
+    const change = sorting.events.shift();
+    if (!change) return finishWhenIdle(token);
+    sorting.changingRack = true;
+    changeRack(token, change).then(() => {
+      sorting.changingRack = false;
+      sortScrews(token);
+    }, error => recoverPresentation(token, error));
+  }
+
+  async function plateAnimation(token, events, next, extracting) {
+    const { mechanical: moving, controller: { signal } } = token;
+    if (extracting) await motion.pause(70, signal);
     if (signal.aborted) return;
     const finalPoses = puzzle.board(level(), next).plates;
     for (const move of events) {
@@ -380,12 +424,17 @@
         await motion.swing(move, angle => {
           const radians = angle * Math.PI / 180;
           drawPose(part, { x: pin.x - pin.offset * Math.cos(radians), y: pin.y - pin.offset * Math.sin(radians), angle });
+          moving.angles[move.plate] = angle;
+          renderScrews();
         }, signal, () => play("contact"));
       } else {
         drawPose(part, move.pose);
         await motion.drop(part, board, move.pose.angle, move.type, signal);
         if (!signal.aborted) {
           part.hidden = true;
+          moving.fallingPins &= ~level().plates[move.plate].pinMask;
+          if (move.type === "break") moving.broken[move.plate] = true;
+          renderScrews();
           play("contact");
         }
       }
@@ -403,12 +452,16 @@
     return { unlocked, earned, streakReward };
   }
 
-  function finish(token, show = true) {
+  function finish(token, { show = true, keepSorting = false } = {}) {
     if (presentation !== token) return;
     presentation = null;
     token.controller.abort();
     if (!show) return;
-    render();
+    if (keepSorting) {
+      renderBoard();
+      renderProgress(false);
+      renderControls();
+    } else render();
     const status = state().status;
     if (status === "won") {
       play("win");
@@ -419,14 +472,60 @@
     } else if (token.keyboard) board.querySelector('.screw:not([hidden]):not(:disabled)')?.focus({ preventScroll: true });
   }
 
-  function present(result, { id, keyboard = false, tool = false } = {}) {
+  function finishWhenIdle(token) {
+    const { sorting } = token;
+    if (presentation === token && !token.mechanical && !token.taps.size &&
+      !sorting.events.length && !sorting.flights.size && !sorting.changingRack) finish(token, { keepSorting: true });
+  }
+
+  function interruptPresentation() {
+    const token = presentation;
+    if (!token) return;
+    finish(token);
+    for (const [id, keyboard] of token.taps) {
+      if (state().status !== "playing") break;
+      removeScrew(id, keyboard, true);
+    }
+  }
+
+  function recoverPresentation(token, error) {
+    if (presentation !== token) return;
+    console.error(error);
+    interruptPresentation();
+  }
+
+  function startPlateAnimation(token, result, before, extracting) {
+    const fallingPins = result.motions.reduce((pins, move) => move.type === "fall" ?
+      pins | (before.mask & level().plates[move.plate].pinMask) : pins, 0);
+    const layers = new Set(result.motions.map(move => level().plates[move.plate].layer));
+    token.mechanical = { angles: [...before.angles], broken: { ...before.broken }, fallingPins, layers };
+    plateAnimation(token, result.motions, result.state, extracting).then(() => {
+      if (presentation !== token) return;
+      token.mechanical = null;
+      renderBoard();
+      // Keep the order of taps that need the moving plates to settle before they can be processed.
+      for (const [id, keyboard] of token.taps) {
+        if (presentation !== token || token.mechanical || state().status !== "playing") break;
+        token.taps.delete(id);
+        takeScrew(id, keyboard);
+      }
+      renderScrews();
+      finishWhenIdle(token);
+    }, error => recoverPresentation(token, error));
+  }
+
+  function present(result, { id, keyboard = false, tool = false, instant = false } = {}) {
     const before = state();
     const source = id === undefined ? null : flightFrom(screws[id]);
-    const token = { controller: new AbortController(), keyboard, reward: null };
-    presentation = token;
+    const token = presentation ??= {
+      controller: new AbortController(), keyboard, reward: null, mechanical: null, taps: new Map(),
+      sorting: { buffer: [...before.buffer], capacity: before.capacity, events: [], flights: new Set(), changingRack: false }
+    };
+    token.keyboard = keyboard;
     save.state = result.state;
     if (state().status === "won") token.reward = unlockReward();
     if (state().status === "lost") save.streak = 0;
+    if (state().status !== "playing") token.taps.clear();
     if (state().status === "playing" && state().buffer.length === state().capacity - 1) {
       note = "只剩一个暂存位，先找能直接装盒的螺丝。";
     }
@@ -434,34 +533,47 @@
     if (dialog.open && dialogKind === "lost" && state().status !== "lost") dialog.close();
     if (tool) play("tool");
     else if (id !== undefined) play("lift");
-    if (!motion.enabled() || document.hidden) {
+    if (instant || !motion.enabled() || document.hidden) {
       finish(token);
       return;
     }
-    const { signal } = token.controller;
-    renderBoard(before);
+    if (result.motions.length) startPlateAnimation(token, result, before, id !== undefined);
+    board.setAttribute("aria-busy", "true");
+    renderScrews();
     renderControls();
-    if (id !== undefined) screws[id].hidden = true;
-    Promise.all([
-      sortAnimation(result.sorting, before, source, signal),
-      plateAnimation(result.motions, result.state, signal, id !== undefined)
-    ]).then(() => finish(token)).catch(error => {
-      console.error(error);
-      finish(token);
-    });
+    renderProgress(false);
+    token.sorting.events.push(...result.sorting.map(event => ({ ...event, source })));
+    sortScrews(token);
   }
 
-  function removeScrew(id, keyboard = false) {
-    if (presentation || state().status !== "playing") return;
+  function queueTap(id, keyboard) {
+    presentation.taps.set(id, keyboard);
+    screws[id].classList.add("queued");
+  }
+
+  function takeScrew(id, keyboard, instant) {
     const screw = puzzle.board(level(), state()).available.find(item => item.id === id);
     if (!screw) return;
     if (hammerSelected && !state().broken[screw.plate]) {
       breakPlate(screw.plate);
       return;
     }
+    const result = puzzle.take(level(), state(), screw, true);
+    const moving = presentation?.mechanical;
+    // The contact geometry for a moving plate stays fixed until its sweep is complete.
+    if (moving && (result.motions.length || moving.layers.has(screw.layer))) {
+      queueTap(id, keyboard);
+      return;
+    }
     note = "";
     suggested = -1;
-    present(puzzle.take(level(), state(), screw, true), { id, keyboard });
+    present(result, { id, keyboard, instant });
+  }
+
+  function removeScrew(id, keyboard = false, instant = false) {
+    if (state().status !== "playing" || presentation?.taps.has(id)) return;
+    if (presentation?.taps.size) queueTap(id, keyboard);
+    else takeScrew(id, keyboard, instant);
   }
 
   function levelLocked(index) {
@@ -472,7 +584,7 @@
     if (!levels[index] || levelLocked(index)) return;
     dialog.close();
     if (index === save.index && !reset && state().status === "playing") return;
-    if (presentation) finish(presentation, false);
+    if (presentation) finish(presentation, { show: false });
     if (state().status !== "won" && state().turns > 0) save.streak = 0;
     save.index = index;
     save.state = puzzle.initial(level());
@@ -664,16 +776,17 @@
   byId("close-dialog").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
   board.addEventListener("click", event => {
-    if (presentation || event.target.closest(".screw") || hammerSelected || state().status !== "playing") return;
+    if (event.target.closest(".screw") || hammerSelected || state().status !== "playing") return;
     const rect = board.getBoundingClientRect();
     const x = (event.clientX - rect.left) * puzzle.width / rect.width;
     const y = (event.clientY - rect.top) * puzzle.height / rect.height;
-    if (puzzle.board(level(), state()).screws.some(screw => screw.covered && Math.hypot(x - screw.x, y - screw.y) < 30)) {
+    if (puzzle.board(level(), state()).screws.some(screw => !screws[screw.id].hidden &&
+      screws[screw.id].dataset.covered === "true" && Math.hypot(x - screw.x, y - screw.y) < 30)) {
       message("这颗螺丝还被挡板压着，先移开上层挡板。");
     }
   });
-  window.addEventListener("resize", () => { if (presentation) finish(presentation); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && presentation) finish(presentation); });
+  window.addEventListener("resize", interruptPresentation);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) interruptPresentation(); });
 
   makeControls();
   if (loaded.migrated) record();

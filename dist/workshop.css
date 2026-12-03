@@ -287,7 +287,20 @@ progress::-moz-progress-bar { background: #3d62e1; border-radius: 12px; }
   transform: translate(-50%,-50%);
 }
 .screw[data-covered="true"] { pointer-events: none; opacity: .67; filter: saturate(.72) brightness(.89); }
-.board[aria-busy="true"] .screw { pointer-events: none; }
+.screw.queued::after {
+  position: absolute;
+  content: "";
+  inset: -2px;
+  border: 2px solid #365de1;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.mini-fastener.landed { animation: screw-landing .1s ease-out both; }
+@keyframes screw-landing {
+  from { transform: scale(1,.88); filter: brightness(1.18); }
+  45% { transform: scale(.94,1.08); }
+  to { transform: scale(1,1); }
+}
 .screw:enabled:hover .fastener { transform: scale(1.11); filter: brightness(1.07); }
 .screw:enabled:active .fastener { transform: scale(.92); }
 .fastener {
