@@ -9,6 +9,8 @@
   --blue-vivid: #3b60e7;
   --line: #b3c7d2;
   --number: "Bahnschrift", "DIN Alternate", "Segoe UI", sans-serif;
+  --game-width: 960px;
+  --board-width: clamp(830px, calc(170svh - 680px), 920px);
   font-synthesis: none;
 }
 
@@ -30,7 +32,7 @@ i.icon { display: block; position: relative; width: 20px; height: 20px; flex-shr
 
 .masthead { background: #faffff9c; border-bottom: 1px solid #ccdcdf; box-shadow: 0 3px 18px #2947610b; }
 .masthead-inner {
-  max-width: 914px;
+  max-width: calc(var(--game-width) + 44px);
   margin: auto;
   padding: 0 22px;
   min-height: 62px;
@@ -96,8 +98,8 @@ i.icon { display: block; position: relative; width: 20px; height: 20px; flex-shr
 .icon-sound::after { content: ""; position: absolute; inset: 3px 1px 3px 7px; border-right: 2px solid currentColor; border-radius: 50%; }
 [aria-pressed="false"] .icon-sound::after { border: 0; inset: 9px 0 auto 4px; height: 2px; background: #b05249; transform: rotate(-44deg); }
 
-.game { width: min(calc(100% - 36px), 870px); margin: 14px auto 28px; }
-.game-head { display: flex; align-items: end; justify-content: space-between; gap: 11px; padding: 0 7px 11px; }
+.game { width: min(calc(100% - 28px), var(--game-width)); margin: 10px auto 22px; }
+.game-head { display: flex; align-items: end; justify-content: space-between; gap: 11px; padding: 0 7px 8px; }
 .level-meta { display: flex; align-items: center; gap: 7px; }
 .level-picker {
   display: inline-flex;
@@ -203,7 +205,7 @@ progress::-moz-progress-bar { background: #3d62e1; border-radius: 12px; }
 .in-flight .fastener { visibility: hidden; }
 
 .board-frame {
-  max-width: 758px;
+  max-width: var(--board-width);
   margin: 0 auto;
   border: 1px solid #9fb9c4;
   border-radius: 16px;
@@ -272,7 +274,7 @@ progress::-moz-progress-bar { background: #3d62e1; border-radius: 12px; }
 .plate-port {
   position: absolute;
   z-index: 1;
-  width: clamp(15px, 5.7cqw, 42px);
+  width: clamp(15px, 5.7cqw, 52px);
   height: auto;
   aspect-ratio: 1;
   top: 50%;
@@ -285,7 +287,7 @@ progress::-moz-progress-bar { background: #3d62e1; border-radius: 12px; }
 }
 .screw {
   position: absolute;
-  width: clamp(26px, 6.5cqw, 49px);
+  width: clamp(28px, 6.5cqw, 60px);
   aspect-ratio: 1;
   padding: 0;
   border: 0;
@@ -304,7 +306,7 @@ progress::-moz-progress-bar { background: #3d62e1; border-radius: 12px; }
   width: 83%;
   height: auto;
   aspect-ratio: 1;
-  max-width: 45px;
+  max-width: 52px;
   margin: auto;
   border: 1px solid var(--tone-deep);
   border-radius: 50%;
@@ -341,7 +343,7 @@ progress::-moz-progress-bar { background: #3d62e1; border-radius: 12px; }
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  max-width: 758px;
+  max-width: var(--board-width);
   min-height: 40px;
   margin: 6px auto 0;
   padding: 3px 8px 1px;
@@ -361,7 +363,7 @@ progress::-moz-progress-bar { background: #3d62e1; border-radius: 12px; }
 .buffer.danger strong { color: #9e362d; }
 .buffer.danger .buffer-slots { background: #ffe4da; border-color: #daa291; }
 
-.game-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 38px; margin: 6px 3px 3px; }
+.game-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 38px; margin: 4px 3px 2px; }
 .status { display: flex; align-items: baseline; gap: 6px; font-size: 13px; line-height: 1.5; color: #38526b; }
 .status-mark { width: 15px; height: 15px; flex: 0 0 15px; display: inline-grid; place-items: center; border-radius: 50%; background: #dfe9ff; color: #2e50bd; font: 800 11px/1 var(--number); }
 .game-actions { display: flex; gap: 4px; }
@@ -465,9 +467,9 @@ dialog::backdrop { background: #1b375c70; backdrop-filter: blur(3px); }
   .icon-button, .wallet { min-height: 34px; }
   .icon-button { min-width: 34px; }
   .wallet { padding-inline: 6px; gap: 5px; }
-  .game { width: min(calc(100% - 18px), 540px); margin-top: 11px; }
+  .game { width: calc(100% - 12px); margin-top: 11px; }
   .game-head { padding: 0 3px 8px; }
-  .machine { padding: 6px 6px 7px; border-radius: 17px; }
+  .machine { padding: 6px 4px 7px; border-radius: 17px; }
   .sorting { margin-bottom: 6px; }
   .sorting-head { margin-bottom: 2px; }
   .racks { gap: 4px; padding: 2px; border-radius: 10px; }
@@ -479,7 +481,7 @@ dialog::backdrop { background: #1b375c70; backdrop-filter: blur(3px); }
   .rack-marker { width: 8px; height: 8px; flex-basis: 8px; border-radius: 2px; }
   .racks[data-size="3"] .rack { flex-direction: column; justify-content: center; gap: 3px; }
   .racks[data-size="3"] .rack .hole { width: clamp(20px, 5vw, 29px); }
-  .board-frame { padding: 3px; border-radius: 12px; }
+  .board-frame { padding: 3px 2px; border-radius: 12px; }
   .board { border-radius: 8px; background-size: 9px 9px, 100% 100%; }
   .buffer { margin-top: 4px; padding: 2px 3px 0; }
   .buffer-right { gap: 4px; }
