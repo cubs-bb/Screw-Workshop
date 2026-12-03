@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eaf5f4">
-  <meta name="description" content="拆下螺丝，释放挡板，在十二道原创关卡里挑战你的拆解顺序。">
-  <title>螺丝工坊 | 拆解益智游戏</title>
+  <meta name="description" content="Remove screws, free swinging plates, and sort each color through 12 puzzle levels.">
+  <title>Screw Workshop</title>
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="stylesheet" href="workshop.css">
   <script src="physics.js" defer></script>
@@ -18,43 +18,43 @@
     <div class="masthead-inner">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true"><span></span></div>
-        <div><h1>螺丝工坊</h1><span class="brand-en">SCREW WORKSHOP</span></div>
+        <h1>Screw Workshop</h1>
       </div>
-      <nav class="mast-actions" aria-label="工坊功能">
-        <button type="button" class="wallet" data-dialog="shop" title="道具商店"><span class="coin" aria-hidden="true"></span><strong id="coins">0</strong><span class="wallet-plus" aria-hidden="true">+</span></button>
-        <button type="button" class="icon-button sound-button" id="sound" aria-label="音效" aria-pressed="true" title="切换音效"><i class="icon icon-sound" aria-hidden="true"></i></button>
-        <button type="button" class="icon-button help-button" data-dialog="help" aria-label="玩法说明" title="玩法说明"><span aria-hidden="true">?</span></button>
+      <nav class="mast-actions" aria-label="Workshop controls">
+        <button type="button" class="wallet" id="shop" data-dialog="shop" aria-label="Tool Shop" title="Tool Shop"><span class="coin" aria-hidden="true"></span><strong id="coins">0</strong><span class="wallet-plus" aria-hidden="true">+</span></button>
+        <button type="button" class="icon-button sound-button" id="sound" aria-label="Sound" aria-pressed="true" title="Toggle sound"><i class="icon icon-sound" aria-hidden="true"></i></button>
+        <button type="button" class="icon-button rules-button" data-dialog="help" aria-haspopup="dialog">Rules</button>
       </nav>
     </div>
   </header>
 
-  <main class="game" aria-label="拆解台">
+  <main class="game" aria-label="Workbench">
       <div class="game-head">
         <div>
           <div class="level-meta">
-            <button type="button" class="level-picker" data-dialog="levels" aria-label="选择关卡"><span id="level-counter">第 01 关</span><i class="icon icon-grid" aria-hidden="true"></i></button>
+            <button type="button" class="level-picker" data-dialog="levels" aria-label="Select a level"><span id="level-counter">Level 01</span><i class="icon icon-grid" aria-hidden="true"></i></button>
             <span id="level-mode" class="mode"></span>
           </div>
           <h2 id="level-name"></h2>
         </div>
         <div class="progress">
-          <div class="progress-label"><span>已拆螺丝</span><strong id="progress-count">0 / 12</strong></div>
-          <progress id="progress-bar" value="0" max="12" aria-label="拆解进度"></progress>
+          <div class="progress-label"><span>Removed</span><strong id="progress-count">0 / 12</strong></div>
+          <progress id="progress-bar" value="0" max="12" aria-label="Screws removed"></progress>
         </div>
       </div>
 
       <div class="machine">
-        <section class="sorting" aria-label="分类收纳">
-          <div class="sorting-head"><h3>收纳盒</h3><span id="box-queue"></span></div>
+        <section class="sorting" aria-label="Color sorting">
+          <div class="sorting-head"><h3>Color Boxes</h3><span id="box-queue"></span></div>
           <div class="racks" id="racks"></div>
         </section>
 
         <div class="board-frame">
-          <div class="board" id="board" role="group" aria-label="关卡挡板和螺丝"></div>
+          <div class="board" id="board" role="group" aria-label="Puzzle board"></div>
         </div>
 
         <div class="buffer">
-          <div class="buffer-copy"><h3>临时暂存</h3><span id="buffer-note">无同色盒时先放这里</span></div>
+          <div class="buffer-copy"><h3>Holding Tray</h3><span id="buffer-note">For colors without a box</span></div>
           <div class="buffer-right"><div class="buffer-slots" id="buffer-slots" role="group"></div><strong id="buffer-count"></strong></div>
         </div>
       </div>
@@ -62,11 +62,11 @@
       <div class="game-footer">
         <p class="status" id="status" role="status"><span class="status-mark" aria-hidden="true">i</span><span id="status-copy"></span></p>
         <div class="game-actions">
-          <button type="button" class="utility" id="hint"><i class="icon icon-hint" aria-hidden="true"></i>提示</button>
-          <button type="button" class="utility" id="restart"><span aria-hidden="true">↻</span>重来</button>
+          <button type="button" class="utility" id="hint"><i class="icon icon-hint" aria-hidden="true"></i>Hint</button>
+          <button type="button" class="utility" id="restart"><span aria-hidden="true">↻</span>Restart</button>
         </div>
       </div>
-      <section class="tools-panel" aria-label="道具">
+      <section class="tools-panel" aria-label="Tools">
         <div class="tools" id="tools"></div>
       </section>
   </main>
@@ -74,7 +74,7 @@
 
   <dialog id="dialog" aria-labelledby="dialog-title">
     <div class="dialog-card">
-      <button type="button" class="icon-button close-dialog" id="close-dialog" aria-label="关闭弹窗">×</button>
+      <button type="button" class="icon-button close-dialog" id="close-dialog" aria-label="Close dialog">×</button>
       <span class="dialog-emblem" id="dialog-emblem" aria-hidden="true"></span>
       <h2 id="dialog-title"></h2>
       <div id="dialog-body"></div>
@@ -82,6 +82,23 @@
     </div>
   </dialog>
 
-  <noscript><p class="no-script">请启用 JavaScript 后重新打开游戏。</p></noscript>
+  <template id="rules-content">
+    <p class="rule-goal">Remove and sort every screw to clear the level.</p>
+    <ol class="rule-steps">
+      <li><strong>Tap or click an exposed screw.</strong> A plate can swing when it hangs from one screw. Remove the last screw to drop the plate and uncover what’s underneath.</li>
+      <li><strong>Fill the color boxes.</strong> Screws go into a matching open box. Each box holds three screws and is replaced when full.</li>
+      <li><strong>Leave room in the holding tray.</strong> A screw without a matching box waits here and moves automatically when one opens. If the tray fills up, use a tool to make room or restart the level.</li>
+    </ol>
+    <h3 class="rule-heading">Tools</h3>
+    <dl class="rule-tools">
+      <dt>Drill</dt><dd>Adds one holding slot, up to seven.</dd>
+      <dt>Hammer</dt><dd>Breaks a plate and leaves its screws to sort.</dd>
+      <dt>Magnet</dt><dd>Removes an exposed screw that fits an open box.</dd>
+      <dt>Spare Box</dt><dd>Opens a third color box for the level.</dd>
+      <dt>Hint</dt><dd>Highlights a possible next move.</dd>
+    </dl>
+  </template>
+
+  <noscript><p class="no-script">Enable JavaScript, then reload the page to play.</p></noscript>
 </body>
 </html>

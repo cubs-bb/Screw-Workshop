@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+  font-family: "Segoe UI", system-ui, sans-serif;
   color: #192d48;
   background: #e9f2f4;
   --ink: #192d48;
@@ -41,13 +41,14 @@ i.icon { display: block; position: relative; width: 20px; height: 20px; flex-shr
   gap: 10px;
 }
 .brand, .mast-actions { display: flex; align-items: center; }
-.brand { gap: 10px; }
+.brand { min-width: 0; gap: 8px; }
 .brand-mark {
   position: relative;
   display: grid;
   place-items: center;
   width: 35px;
   height: 35px;
+  flex: 0 0 35px;
   border: 1px solid #2347b8;
   border-radius: 10px;
   background: linear-gradient(145deg, #7398fd, #3458dc 58%, #2145bf);
@@ -62,9 +63,8 @@ i.icon { display: block; position: relative; width: 20px; height: 20px; flex-shr
   transform: rotate(-14deg);
 }
 .brand-mark span { position: absolute; width: 9px; height: 9px; border-radius: 50%; background: #3255ce; box-shadow: inset 0 1px 2px #162e82; }
-.brand h1 { font-size: 18px; line-height: 1.05; letter-spacing: .06em; font-weight: 850; }
-.brand-en { display: block; margin-top: 5px; color: #4e677c; font: 800 9px/1 var(--number); letter-spacing: .12em; }
-.mast-actions { gap: 6px; }
+.brand h1 { font-size: 17px; line-height: 1.1; font-weight: 850; }
+.mast-actions { flex-shrink: 0; gap: 6px; }
 .wallet, .icon-button {
   min-height: 34px;
   display: inline-flex;
@@ -92,7 +92,7 @@ i.icon { display: block; position: relative; width: 20px; height: 20px; flex-shr
 }
 .coin::after { content: ""; position: absolute; inset: 5px; border-radius: 2px; transform: rotate(45deg); background: #c98018; }
 .icon-button { padding: 0; min-width: 34px; }
-.help-button { font: 850 18px var(--number); }
+.rules-button { padding: 0 8px; color: var(--blue); font-size: 13px; font-weight: 750; }
 .icon-sound::before { content: ""; position: absolute; inset: 4px 8px 4px 1px; background: currentColor; clip-path: polygon(0 33%,40% 33%,100% 0,100% 100%,40% 67%,0 67%); }
 .icon-sound::after { content: ""; position: absolute; inset: 3px 1px 3px 7px; border-right: 2px solid currentColor; border-radius: 50%; }
 [aria-pressed="false"] .icon-sound::after { border: 0; inset: 9px 0 auto 4px; height: 2px; background: #b05249; transform: rotate(-44deg); }
@@ -120,8 +120,8 @@ i.icon { display: block; position: relative; width: 20px; height: 20px; flex-shr
 .icon.icon-grid { width: 14px; height: 14px; }
 .icon-grid::before { content: ""; position: absolute; top: 2px; left: 2px; width: 4px; height: 4px; border-radius: 1px; background: currentColor; box-shadow: 6px 0 currentColor, 0 6px currentColor, 6px 6px currentColor; }
 .mode { padding: 4px 8px; border: 1px solid #b8dbcf; border-radius: 7px; background: #dff1e9; color: #22634d; font-size: 12px; font-weight: 760; white-space: nowrap; }
-.mode[data-mode="奖励"] { border-color: #e7c98b; background: #fff0cb; color: #845011; }
-.mode[data-mode="挑战"] { border-color: #f0b7a8; background: #fbe5de; color: #9d3a2c; }
+.mode[data-mode="Bonus"] { border-color: #e7c98b; background: #fff0cb; color: #845011; }
+.mode[data-mode="Challenge"] { border-color: #f0b7a8; background: #fbe5de; color: #9d3a2c; }
 .game-head h2 { font-size: clamp(24px, 7cqw, 30px); font-weight: 850; line-height: 1.14; margin-top: 4px; letter-spacing: .035em; }
 .progress { width: min(35%, 122px); margin-bottom: 3px; }
 .progress-label { display: flex; align-items: baseline; justify-content: space-between; gap: 5px; margin-bottom: 5px; color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -437,8 +437,13 @@ dialog::backdrop { background: #1b375c70; backdrop-filter: blur(3px); }
 .dialog-emblem { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(#edf3ff, #d6e3ff); color: var(--blue); border: 1px solid #afbff0; box-shadow: inset 0 1px 0 #fff; font: 820 23px var(--number); }
 .dialog-card h2 { margin: 7px 0; font-size: 25px; font-weight: 850; }
 #dialog-body { color: #36506a; font-size: 14px; line-height: 1.64; }
-#dialog-body ol { padding-left: 1.3em; }
-#dialog-body li + li { margin-top: 4px; }
+.rule-goal { color: var(--ink); font-weight: 700; }
+.rule-steps { padding-left: 1.4em; margin: 10px 0 14px; }
+.rule-steps li + li { margin-top: 7px; }
+.rule-heading { color: var(--ink); font-size: 15px; margin-bottom: 5px; }
+.rule-tools { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 11px; margin: 0; }
+.rule-tools dt { font-weight: 700; color: var(--ink); }
+.rule-tools dd { margin: 0; }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
 .primary, .secondary { min-height: 39px; padding: 5px 11px; font-size: 14px; font-weight: 770; border-radius: 9px; }
 .primary { background: linear-gradient(#5279ee, #3458de); border: 1px solid #274abb; color: white; box-shadow: inset 0 1px 0 #ffffff80, inset 0 -2px 0 #2338a65e; }
@@ -456,9 +461,9 @@ dialog::backdrop { background: #1b375c70; backdrop-filter: blur(3px); }
 .stages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .stage { display: flex; align-items: center; gap: 5px; min-height: 41px; padding: 3px 5px; border-radius: 8px; border: 1px solid #b8ccda; background: #f4f9fc; text-align: left; }
 .stage b { font: 840 15px var(--number); }
-.stage span { font-size: 12px; }
-.stage[data-mode="挑战"] { background: #fae6df; color: #8e3f32; border-color: #e0bfb3; }
-.stage[data-mode="奖励"] { background: #fff2d0; color: #805019; border-color: #edd5a6; }
+.stage span { font-size: 12px; line-height: 1.2; overflow-wrap: anywhere; }
+.stage[data-mode="Challenge"] { background: #fae6df; color: #8e3f32; border-color: #e0bfb3; }
+.stage[data-mode="Bonus"] { background: #fff2d0; color: #805019; border-color: #edd5a6; }
 .stage[data-cleared="true"] b::after { content: "✓"; color: #0c7555; display: block; font-size: 11px; }
 .stage:disabled { opacity: .66; }
 .stage[aria-current="true"] { background: #3a5bdc; border-color: #2f4aac; color: #fff; }
@@ -468,8 +473,10 @@ dialog::backdrop { background: #1b375c70; backdrop-filter: blur(3px); }
 @media (max-width: 345px) {
   .brand { gap: 6px; }
   .brand h1 { font-size: 16px; }
+  .mast-actions { gap: 4px; }
   .game-footer { gap: 3px; }
   .status-mark { display: none; }
+  .stages { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }

@@ -12,10 +12,10 @@
   const storageKey = "screw-workshop-v2";
   const boardRevision = 2;
   const tools = {
-    drill: { name: "钻头", line: "加一个暂存位", detail: "本关增加一个暂存位，最多七个。", price: 45 },
-    hammer: { name: "锤子", line: "拆开挡板", detail: "拆开选中的挡板，螺丝留在原处待收纳。", price: 65 },
-    magnet: { name: "磁铁", line: "吸入同色螺丝", detail: "吸走一颗可以直接入盒的露出螺丝。", price: 40 },
-    box: { name: "备用盒", line: "增开收纳盒", detail: "在本关开启第三个收纳盒。", price: 55 }
+    drill: { name: "Drill", line: "Add a slot", detail: "Adds one holding slot for this level, up to seven.", price: 45 },
+    hammer: { name: "Hammer", line: "Break a plate", detail: "Breaks the selected plate and leaves its screws to sort.", price: 65 },
+    magnet: { name: "Magnet", line: "Collect a screw", detail: "Removes one exposed screw that fits an open box.", price: 40 },
+    box: { name: "Spare Box", line: "Add a box", detail: "Opens a third color box for this level.", price: 55 }
   };
 
   function fresh() {
@@ -60,7 +60,7 @@
 
   const loaded = load();
   const save = loaded.data;
-  let note = loaded.updated ? "挡板物理已更新。这一局已从头开始，通关记录和道具已保留。" : "";
+  let note = loaded.updated ? "A physics update restarted this attempt. Your cleared levels and tools were saved." : "";
   let suggested = -1;
   let hammerSelected = false;
   let builtFor = -1;
@@ -134,7 +134,7 @@
       part.style.setProperty("--plate-edge", edge);
       part.style.width = plate.w / puzzle.width * 100 + "%";
       part.style.height = plate.h / puzzle.height * 100 + "%";
-      part.setAttribute("aria-label", "拆开第 " + (plate.id + 1) + " 块挡板");
+      part.setAttribute("aria-label", "Break plate " + (plate.id + 1));
       part.dataset.plate = plate.id;
       part.append(...plate.holes.map(hole => {
         const port = document.createElement("span");
@@ -150,7 +150,7 @@
       head.dataset.screw = screw.id;
       head.dataset.color = screw.color;
       head.style.zIndex = plate.layer * 10 + 7;
-      head.setAttribute("aria-label", palette[screw.color].name + "螺丝");
+      head.setAttribute("aria-label", palette[screw.color].name + " screw");
       head.append(fastener(screw.color));
       position(head, screw);
       board.append(head);
@@ -200,7 +200,7 @@
 
   function labelRack(el, box) {
     el.dataset.count = box.count;
-    el.setAttribute("aria-label", palette[box.color].name + "收纳盒，" + box.count + "/3");
+    el.setAttribute("aria-label", palette[box.color].name + " box, " + box.count + " of 3 filled");
   }
 
   function createRack(box) {
@@ -212,7 +212,7 @@
     marker.className = "rack-marker";
     marker.setAttribute("aria-hidden", "true");
     const title = document.createElement("strong");
-    title.textContent = box ? palette[box.color].name : "已收纳";
+    title.textContent = box ? palette[box.color].name : "Sorted";
     const tally = document.createElement("span");
     tally.className = "rack-tally";
     tally.setAttribute("aria-hidden", "true");
@@ -245,10 +245,10 @@
 
   function labelBuffer(buffer, capacity) {
     const filled = buffer.filter(Boolean);
-    bufferSlots.setAttribute("aria-label", "暂存：" + (filled.map(color => palette[color].name).join("、") || "空"));
+    bufferSlots.setAttribute("aria-label", "Holding tray, " + (filled.map(color => palette[color].name).join(", ") || "empty"));
     byId("buffer-count").textContent = filled.length + " / " + capacity;
     bufferSlots.closest(".buffer").classList.toggle("danger", filled.length >= capacity - 1);
-    byId("buffer-note").textContent = filled.length >= capacity - 1 ? "所剩空位不多" : "无同色盒时先放这里";
+    byId("buffer-note").textContent = filled.length >= capacity - 1 ? "Tray nearly full" : "For colors without a box";
   }
 
   function writeBuffer(buffer, capacity) {
@@ -258,7 +258,7 @@
 
   function renderProgress(updateBuffer = true) {
     const { turns, status, capacity, buffer } = state();
-    byId("level-counter").textContent = "第 " + String(save.index + 1).padStart(2, "0") + " 关";
+    byId("level-counter").textContent = "Level " + String(save.index + 1).padStart(2, "0");
     byId("level-mode").textContent = level().mode;
     byId("level-mode").dataset.mode = level().mode;
     byId("level-name").textContent = level().name;
@@ -266,12 +266,12 @@
     byId("progress-bar").max = level().total;
     byId("progress-bar").value = turns;
     const queued = level().boxes.length - state().next;
-    byId("box-queue").textContent = queued ? "还有 " + queued + " 盒" : "最后一批";
+    byId("box-queue").textContent = queued ? queued + (queued === 1 ? " box left" : " boxes left") : "Last batch";
     if (updateBuffer) writeBuffer(buffer, capacity);
-    const tip = status === "won" ? "所有螺丝都已装盒。" : status === "lost" ? "暂存槽已满，可用钻头继续或重来。" : level().tip;
+    const tip = status === "won" ? "All screws sorted." : status === "lost" ? "The holding tray is full. Use a tool or restart." : level().tip;
     byId("status-copy").textContent = note || tip;
     byId("restart").innerHTML = !presentation && status === "won" && save.index < levels.length - 1 ?
-      "下一关" : '<span aria-hidden="true">↻</span>重来';
+      "Next Level" : '<span aria-hidden="true">↻</span>Restart';
   }
 
   function makeControls() {
@@ -287,6 +287,7 @@
 
   function renderControls() {
     byId("coins").textContent = save.coins;
+    byId("shop").setAttribute("aria-label", "Tool Shop, " + save.coins + " coins");
     byId("sound").setAttribute("aria-pressed", String(save.sound));
     byId("hint").disabled = Boolean(presentation) || state().status !== "playing";
     document.querySelectorAll("[data-dialog]").forEach(el => { el.disabled = Boolean(presentation); });
@@ -295,7 +296,7 @@
       const count = save.inventory[key];
       el.querySelector(".tool-counter").textContent = count;
       el.disabled = Boolean(presentation);
-      el.setAttribute("aria-label", tools[key].name + "，剩余 " + count + "，" + tools[key].detail);
+      el.setAttribute("aria-label", tools[key].name + ", " + count + " remaining. " + tools[key].detail);
       if (key === "hammer") el.setAttribute("aria-pressed", String(hammerSelected));
     }
   }
@@ -527,7 +528,7 @@
     if (state().status === "lost") save.streak = 0;
     if (state().status !== "playing") token.taps.clear();
     if (state().status === "playing" && state().buffer.length === state().capacity - 1) {
-      note = "只剩一个暂存位，先找能直接装盒的螺丝。";
+      note = "One holding slot left. Look for screws that fit an open box.";
     }
     record();
     if (dialog.open && dialogKind === "lost" && state().status !== "lost") dialog.close();
@@ -605,7 +606,7 @@
     save.inventory.hammer--;
     hammerSelected = false;
     suggested = -1;
-    note = "挡板已拆开，剩下的螺丝可以继续分类。";
+    note = "Plate removed. Its screws are still on the board.";
     present(puzzle.breakPlate(level(), state(), id), { tool: true });
   }
 
@@ -616,22 +617,22 @@
 
   function useTool(key) {
     if (presentation) return;
-    if (state().status === "won") return message("本关已经完成。");
+    if (state().status === "won") return message("This level is already complete.");
     if (!save.inventory[key]) return openDialog("shop");
     if (key === "hammer") {
-      if (state().status === "lost") return message("先用钻头或备用盒腾出暂存位。");
+      if (state().status === "lost") return message("Use a drill or spare box to make room first.");
       hammerSelected = !hammerSelected;
       suggested = -1;
-      note = hammerSelected ? "选择要拆的挡板，再点一次锤子可取消。" : "";
+      note = hammerSelected ? "Choose a plate to break. Tap Hammer again to cancel." : "";
       renderBoard();
       renderControls();
       renderProgress();
       return;
     }
     if (key === "magnet") {
-      if (state().status === "lost") return message("先用钻头或备用盒腾出暂存位。");
+      if (state().status === "lost") return message("Use a drill or spare box to make room first.");
       const matches = puzzle.board(level(), state()).available.filter(screw => state().active.some(box => box?.color === screw.color));
-      if (!matches.length) return message("眼下没有能直接装盒的螺丝。");
+      if (!matches.length) return message("No exposed screws fit an open box right now.");
       const suggestion = puzzle.solve(level(), state())?.[0];
       const chosen = matches.find(screw => screw.id === suggestion) ?? matches.at(-1);
       hammerSelected = false;
@@ -640,11 +641,11 @@
       return;
     }
     const result = puzzle.extend(level(), state(), key, true);
-    if (!result) return message(key === "drill" ? "暂存槽已达到上限。" : "没有更多备用盒可开。");
+    if (!result) return message(key === "drill" ? "The holding tray is at maximum capacity." : "You can't open another box right now.");
     save.inventory[key]--;
     hammerSelected = false;
     suggested = -1;
-    note = key === "drill" ? "已增加一个暂存位。" : "已开启第三个收纳盒。";
+    note = key === "drill" ? "Added one holding slot." : "Opened a third color box.";
     present(result, { tool: true });
   }
 
@@ -652,8 +653,8 @@
     if (presentation || state().status !== "playing") return;
     hammerSelected = false;
     suggested = puzzle.solve(level(), state())?.[0] ?? -1;
-    note = suggested >= 0 ? "试着拆掉高亮的" + palette[screws[suggested].dataset.color].name + "螺丝。" :
-      "暂时找不到可行拆法。可以用道具腾位，或重试本关。";
+    note = suggested >= 0 ? "Try the highlighted " + palette[screws[suggested].dataset.color].name.toLowerCase() + " screw." :
+      "No move found. Try making room with a tool or restarting.";
     renderBoard();
     renderProgress();
     renderControls();
@@ -663,7 +664,7 @@
   function renderLevelPicker(body) {
     const caption = document.createElement("p");
     caption.className = "level-caption";
-    caption.textContent = "已通关 " + save.cleared.length + " / " + levels.length;
+    caption.textContent = save.cleared.length + " / " + levels.length + " levels cleared";
     const grid = document.createElement("div");
     grid.className = "stages";
     levels.forEach((stage, index) => {
@@ -690,7 +691,7 @@
       row.className = "shop-row";
       const text = document.createElement("span");
       text.innerHTML = "<strong>" + item.name + "</strong><small>" + item.detail + "</small>";
-      const buy = button(item.price + " 金币", "secondary", () => {
+      const buy = button(item.price + " coins", "secondary", () => {
         if (save.coins < item.price) return;
         save.coins -= item.price;
         save.inventory[key]++;
@@ -702,7 +703,7 @@
       });
       buy.dataset.buy = key;
       buy.disabled = save.coins < item.price;
-      buy.setAttribute("aria-label", "花 " + item.price + " 金币购买" + item.name);
+      buy.setAttribute("aria-label", "Buy " + item.name + " for " + item.price + " coins");
       row.append(text, buy);
       list.append(row);
     }
@@ -714,48 +715,51 @@
     const body = byId("dialog-body");
     const actions = byId("dialog-actions");
     const symbols = { help: "?", shop: "◈", lost: "!", won: "✓", levels: "▦" };
-    const titles = { help: "怎么玩", shop: "道具商店", lost: "暂存槽已满", won: "拆解完成", levels: "选择关卡" };
+    const titles = { help: "Game Rules", shop: "Tool Shop", lost: "Holding Tray Full", won: "Level Complete", levels: "Select a Level" };
     const close = () => dialog.close();
     byId("dialog-emblem").textContent = symbols[kind];
     byId("dialog-title").textContent = titles[kind];
     body.replaceChildren();
     actions.replaceChildren();
     if (kind === "help") {
-      body.innerHTML = "<ol><li>拆露出的螺丝。同色三颗入满一盒，异色暂时留在暂存槽。</li><li>挡板剩一颗螺丝时会绕它摆动。等遮挡移开，再拆露出的螺丝。</li><li>对应颜色的盒子出现后，暂存中的螺丝会自动飞进去。</li><li>暂存填满就会卡住，可以用钻头加一个空位。</li></ol>";
-      actions.append(button("开始拆解", "primary", close));
+      body.append(byId("rules-content").content.cloneNode(true));
+      actions.append(button("Back to Game", "primary", close));
     } else if (kind === "levels") {
       renderLevelPicker(body);
-      actions.append(button("返回工坊", "secondary", close));
+      actions.append(button("Back to Game", "secondary", close));
     } else if (kind === "shop") {
-      byId("dialog-title").textContent = "道具商店 · " + save.coins + " 金币";
+      byId("dialog-title").textContent = "Tool Shop · " + save.coins + " coins";
       renderShop(body);
-      actions.append(button("返回工坊", "primary", close));
+      actions.append(button("Back to Game", "primary", close));
     } else if (kind === "lost") {
-      body.textContent = "加开暂存位，或打开备用盒收走对色螺丝，就能继续拆。";
-      const add = button("用钻头继续", "primary", () => useTool("drill"));
+      body.textContent = "Add a slot or open a spare box to make room and keep playing.";
+      const add = button("Use Drill", "primary", () => useTool("drill"));
       add.disabled = state().capacity >= 7 || !save.inventory.drill;
       actions.append(add);
       if (state().boxCount < 3 && state().next < level().boxes.length && save.inventory.box) {
-        actions.append(button("打开备用盒", "secondary", () => useTool("box")));
+        actions.append(button("Open Spare Box", "secondary", () => useTool("box")));
       }
-      actions.append(button("重试本关", "secondary", () => selectLevel(save.index, true)));
+      actions.append(button("Retry Level", "secondary", () => selectLevel(save.index, true)));
     } else if (kind === "won") {
       const line = document.createElement("p");
-      line.textContent = level().name + " · 已收纳 " + level().total + " 颗螺丝";
+      line.textContent = level().name + " · " + level().total + " screws sorted";
       const reward = document.createElement("p");
       reward.className = "win-reward";
-      reward.textContent = result?.unlocked ? "+" + result.earned + " 金币" +
-        (result.streakReward ? " · 含三连胜奖励" : "") : "首通奖励已领取";
+      reward.textContent = result?.unlocked ? "+" + result.earned + " coins" +
+        (result.streakReward ? " · Includes a three-win bonus" : "") : "First-clear reward already claimed";
       body.append(line, reward);
-      if (save.index < levels.length - 1) actions.append(button("下一关", "primary", () => selectLevel(save.index + 1)));
+      if (save.index < levels.length - 1) actions.append(button("Next Level", "primary", () => selectLevel(save.index + 1)));
       else {
-        body.append("工坊的 12 道关卡已全部完成。");
-        actions.append(button("选择关卡", "primary", () => openDialog("levels")));
+        body.append("You cleared all 12 levels.");
+        actions.append(button("Select a Level", "primary", () => openDialog("levels")));
       }
-      actions.append(button("再玩一次", "secondary", () => selectLevel(save.index, true)));
+      actions.append(button("Play Again", "secondary", () => selectLevel(save.index, true)));
     }
     if (!dialog.open) dialog.showModal();
-    (body.querySelector('[aria-current="true"]') ?? actions.querySelector("button:not(:disabled)"))?.focus();
+    dialog.scrollTop = 0;
+    const focusTarget = kind === "help" ? byId("close-dialog") :
+      body.querySelector('[aria-current="true"]') ?? actions.querySelector("button:not(:disabled)");
+    focusTarget?.focus({ preventScroll: true });
   }
 
   byId("hint").addEventListener("click", hint);
@@ -782,7 +786,7 @@
     const y = (event.clientY - rect.top) * puzzle.height / rect.height;
     if (puzzle.board(level(), state()).screws.some(screw => !screws[screw.id].hidden &&
       screws[screw.id].dataset.covered === "true" && Math.hypot(x - screw.x, y - screw.y) < 30)) {
-      message("这颗螺丝还被挡板压着，先移开上层挡板。");
+      message("A plate is blocking this screw. Move it out of the way first.");
     }
   });
   window.addEventListener("resize", interruptPresentation);

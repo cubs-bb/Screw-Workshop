@@ -4,15 +4,15 @@
   const physics = typeof module !== "undefined" && module.exports ? require("./physics.js") : root.WorkshopPhysics;
   const { width, height, geometry } = physics;
   const palette = {
-    coral: { name: "珊瑚红", light: "#ffb1a0", color: "#fa705a", dark: "#b73e2c", cut: "cross" },
-    teal: { name: "薄荷绿", light: "#a8f6dd", color: "#46c8a0", dark: "#187b63", cut: "slash" },
-    gold: { name: "琥珀黄", light: "#ffe59c", color: "#ffbd50", dark: "#a65c13", cut: "line" },
-    lilac: { name: "丁香紫", light: "#e5d1ff", color: "#b996f2", dark: "#6d48a6", cut: "diamond" },
-    blue: { name: "钴蓝", light: "#a5c6ff", color: "#608ff2", dark: "#2d54a7", cut: "cross" },
-    pink: { name: "莓果粉", light: "#ffbcdd", color: "#ef80af", dark: "#a74573", cut: "slash" },
-    lime: { name: "青柠绿", light: "#e4f59d", color: "#a9cf49", dark: "#5b781d", cut: "line" },
-    sky: { name: "湖水蓝", light: "#bbf0fc", color: "#62c7e3", dark: "#207995", cut: "diamond" },
-    orange: { name: "柿子橙", light: "#ffc892", color: "#f0974d", dark: "#a74819", cut: "diamond" }
+    coral: { name: "Coral", light: "#ffb1a0", color: "#fa705a", dark: "#b73e2c", cut: "cross" },
+    teal: { name: "Mint", light: "#a8f6dd", color: "#46c8a0", dark: "#187b63", cut: "slash" },
+    gold: { name: "Amber", light: "#ffe59c", color: "#ffbd50", dark: "#a65c13", cut: "line" },
+    lilac: { name: "Lilac", light: "#e5d1ff", color: "#b996f2", dark: "#6d48a6", cut: "diamond" },
+    blue: { name: "Cobalt", light: "#a5c6ff", color: "#608ff2", dark: "#2d54a7", cut: "cross" },
+    pink: { name: "Pink", light: "#ffbcdd", color: "#ef80af", dark: "#a74573", cut: "slash" },
+    lime: { name: "Lime", light: "#e4f59d", color: "#a9cf49", dark: "#5b781d", cut: "line" },
+    sky: { name: "Sky Blue", light: "#bbf0fc", color: "#62c7e3", dark: "#207995", cut: "diamond" },
+    orange: { name: "Orange", light: "#ffc892", color: "#f0974d", dark: "#a74819", cut: "diamond" }
   };
   const plates = {
     blue: ["#c3d5ff", "#82a5fa", "#547feb"],
@@ -26,7 +26,7 @@
   // Plates are listed from back to front. Each row defines the bar and its holes.
   const levels = [
     {
-      name: "午后支架", mode: "教学", tip: "点一下露出的螺丝。同色装满三颗就会换盒。",
+      name: "Cross Brace", mode: "Tutorial", tip: "Tap an exposed screw. Three of a color fill a box.",
       rows: [
         [330, 210, 388, -8, [-166, 0, 166], "blue", 22],
         [332, 193, 260, -56, [-100, -3, 103], "gold", -33],
@@ -35,7 +35,7 @@
       ]
     },
     {
-      name: "三向接头", mode: "教学", tip: "颜色暂时对不上？这颗螺丝会先进入暂存槽。",
+      name: "Three-Way Joint", mode: "Tutorial", tip: "A screw with no matching box goes into the holding tray.",
       rows: [
         [330, 220, 360, 0, [-152, 0, 152], "gold", -18],
         [330, 177, 282, 90, [-98, 0, 98], "blue", 27],
@@ -44,7 +44,7 @@
       ], borrow: [[0, 3]]
     },
     {
-      name: "斜桥", mode: "普通", tip: "剩一颗螺丝时，挡板会绕着它摆开，露出下面的螺丝。",
+      name: "Slant Bridge", mode: "Standard", tip: "A plate hanging from one screw can swing and uncover others.",
       rows: [
         [322, 262, 376, -9, [-162, 0, 162], "teal", 20],
         [329, 120, 390, -8, [-139, 0, 139], "sky", -35],
@@ -54,7 +54,7 @@
       ], borrow: [[0, 4], [1, 3]]
     },
     {
-      name: "风向标", mode: "普通", tip: "暂存里的螺丝会在对应颜色的盒子出现时自动入盒。",
+      name: "Weather Vane", mode: "Standard", tip: "Held screws move into a matching box as soon as one opens.",
       rows: [
         [327, 189, 400, 0, [-173, 0, 173], "blue", -24],
         [332, 187, 294, 90, [-104, 0, 104], "sky", 26],
@@ -64,7 +64,7 @@
       ], borrow: [[0, 4], [1, 3]]
     },
     {
-      name: "折页机构", mode: "挑战", tip: "有些同色螺丝藏在异色挡板下面，先留好暂存位。",
+      name: "Folding Link", mode: "Challenge", tip: "Save holding slots for screws you need to reach buried colors.",
       rows: [
         [330, 196, 426, 9, [-184, 0, 184], "blue", -18],
         [218, 186, 254, 90, [-88, 0, 88], "gold", 34],
@@ -75,7 +75,7 @@
       ], borrow: [[0, 4], [1, 3], [2, 5]]
     },
     {
-      name: "黄铜花盘", mode: "奖励", tip: "收好黄铜盘的全部螺丝，可领 30 金币。",
+      name: "Brass Rosette", mode: "Bonus", tip: "Sort all the screws to earn 30 coins.",
       rows: [
         [330, 194, 390, 0, [-140, 0, 140], "gold", 22, 68],
         [330, 194, 303, 60, [-105, 0, 105], "coral", -25, 68],
@@ -84,7 +84,7 @@
       ], colors: ["gold", "coral", "gold", "teal"]
     },
     {
-      name: "梭形吊架", mode: "普通", tip: "留意挡板摆开后的新孔位，再决定拆哪一颗。",
+      name: "Shuttle Frame", mode: "Standard", tip: "Watch for screws uncovered by swinging plates.",
       rows: [
         [330, 194, 456, 0, [-202, 0, 202], "blue", 18],
         [330, 194, 303, 90, [-106, 0, 106], "gold", -25],
@@ -95,7 +95,7 @@
       ], borrow: [[0, 5], [2, 3]]
     },
     {
-      name: "回声格栅", mode: "挑战", tip: "暂存槽填满就会卡住。钻头能多开一个位置。",
+      name: "Echo Grille", mode: "Challenge", tip: "A full holding tray stops play. A drill adds one slot.",
       rows: [
         [329, 197, 426, 0, [-186, 0, 186], "teal", -25],
         [206, 194, 300, 90, [-109, 0, 109], "gold", 26],
@@ -107,7 +107,7 @@
       ], borrow: [[0, 4], [1, 3], [2, 5], [13, 6]]
     },
     {
-      name: "层叠棱镜", mode: "普通", tip: "备用盒可以同时接收第三种颜色。",
+      name: "Stacked Prism", mode: "Standard", tip: "A spare box lets you collect a third color at the same time.",
       rows: [
         [330, 195, 360, 90, [-134, 0, 134], "blue", -24],
         [330, 254, 364, 9, [-155, 0, 155], "lilac", 27],
@@ -119,7 +119,7 @@
       ], borrow: [[0, 4], [2, 5], [13, 6]]
     },
     {
-      name: "六角铜章", mode: "奖励", tip: "这一关可以放心练习拆板，通关奖励 30 金币。",
+      name: "Hex Medallion", mode: "Bonus", tip: "Clear this bonus level to earn 30 coins.",
       rows: [
         [330, 194, 380, 0, [-139, 0, 139], "coral", 22],
         [330, 194, 334, 61, [-119, 0, 119], "gold", 25],
@@ -129,7 +129,7 @@
       ], colors: ["gold", "teal", "coral", "gold", "lilac"]
     },
     {
-      name: "偏心转轴", mode: "普通", tip: "磁铁会替你收走一颗当前能直接装盒的螺丝。",
+      name: "Offset Shaft", mode: "Standard", tip: "A magnet removes one exposed screw that fits an open box.",
       rows: [
         [331, 193, 426, -3, [-187, 0, 187], "sky", -20],
         [330, 193, 298, 90, [-109, 0, 109], "blue", 32],
@@ -142,7 +142,7 @@
       ], borrow: [[0, 4], [1, 3], [2, 5], [13, 7]]
     },
     {
-      name: "工坊压轴", mode: "挑战", tip: "给暂存槽留点余地，有时先凑齐第二个盒子更划算。",
+      name: "Final Assembly", mode: "Challenge", tip: "If the holding tray is filling up, try completing the second box first.",
       rows: [
         [330, 194, 452, 0, [-199, 0, 199], "blue", -18],
         [330, 194, 314, 90, [-114, 0, 114], "gold", 26],
@@ -161,7 +161,7 @@
     let total = 0;
     const scale = 1.5;
     const level = {
-      name: spec.name, mode: spec.mode, tip: spec.tip, reward: spec.mode === "奖励" ? 30 : 20,
+      name: spec.name, mode: spec.mode, tip: spec.tip, reward: spec.mode === "Bonus" ? 30 : 20,
       plates: spec.rows.map(([x, y, w, angle, offsets, material, releaseSide, h = 57], id) => ({
         id, material, releaseSide, angle: angle + 90, w: w * scale, h: h * scale,
         x: width / 2 - (y - 194) * scale,
@@ -182,7 +182,7 @@
     while (state.mask) {
       const available = board(level, state).available;
       const screw = available.sort((a, b) => b.layer - a.layer || b.id - a.id)[0];
-      if (!screw) throw new Error("挡板无法拆解：" + level.name);
+      if (!screw) throw new Error("No exposed screw in " + level.name);
       route.push(screw.id);
       const mask = state.mask & ~(1 << screw.id);
       state = { ...state, angles: physics.settle(level, state, mask, state.broken).angles, mask };
