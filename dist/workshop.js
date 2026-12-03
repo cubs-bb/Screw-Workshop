@@ -376,8 +376,7 @@
         await motion.swing(move, angle => {
           const radians = angle * Math.PI / 180;
           drawPose(part, { x: pin.x - pin.offset * Math.cos(radians), y: pin.y - pin.offset * Math.sin(radians), angle });
-        }, signal);
-        if (move.contact && !signal.aborted) play("contact");
+        }, signal, () => play("contact"));
       } else {
         drawPose(part, move.pose);
         await motion.drop(part, board, move.pose.angle, move.type, signal);

@@ -47,16 +47,18 @@
     });
   }
 
-  function swing(event, draw, signal) {
-    const distance = Math.abs(event.to - event.from);
-    const time = Math.min(385, 130 + distance * 2.1);
-    return tween(time, t => {
-      let progress = (1 - Math.cos(t * Math.PI)) / 2;
-      if (event.contact) {
-        // Rebound stays inside the traversed arc and cannot cross the contact.
-        progress = t < .8 ? (t / .8) ** 1.55 : 1 - Math.min(.15, 2.4 / distance) * Math.sin((t - .8) / .2 * Math.PI);
+  function swing({ samples, impacts, sampleMs }, draw, signal, onImpact) {
+    const last = samples.length - 1;
+    let hit = 0;
+    return tween(last * sampleMs, t => {
+      const frame = t * last;
+      const index = Math.floor(frame);
+      const next = Math.min(last, index + 1);
+      draw(samples[index] + (samples[next] - samples[index]) * (frame - index));
+      while (hit < impacts.length && frame >= impacts[hit]) {
+        onImpact?.();
+        hit++;
       }
-      draw(event.from + (event.to - event.from) * progress);
     }, signal);
   }
 

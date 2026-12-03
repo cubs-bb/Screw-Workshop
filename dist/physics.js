@@ -8,7 +8,12 @@
   const clearance = 1;
   const headRadius = 25.5;
   const driverClearance = 12;
+  const swingStep = 1 / 120;
+  const motionGravity = 11800;
+  const swingDamping = .43;
+  const rebound = .39;
   const radians = angle => angle * Math.PI / 180;
+  const degrees = angle => angle * 180 / Math.PI;
   const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
   const normalAngle = angle => ((angle + 180) % 360 + 360) % 360 - 180;
   const contains = (mask, id) => Boolean(mask & (1 << id));
@@ -95,6 +100,59 @@
     return { plates, screws, available: screws.filter(screw => screw.present && !screw.covered) };
   }
 
+  function sweepClear(from, to, blocked) {
+    const steps = Math.ceil(Math.abs(to - from) / .75);
+    let clear = from;
+    for (let i = 1; i <= steps; i++) {
+      let candidate = i === steps ? to : from + (to - from) * i / steps;
+      if (blocked(candidate)) {
+        for (let refinement = 0; refinement < 7; refinement++) {
+          const middle = (clear + candidate) / 2;
+          if (blocked(middle)) candidate = middle;
+          else clear = middle;
+        }
+        return clear;
+      }
+      clear = candidate;
+    }
+    return clear;
+  }
+
+  function swingPath(plate, pin, move, gravityAngle, blocked) {
+    const { from, to, contact } = move;
+    const direction = Math.sign(to - from);
+    const inertiaPerMass = (plate.w ** 2 + plate.h ** 2) / 12 + pin.offset ** 2;
+    // Stabilize playback time for large plates and pins very near the center.
+    const rate = clamp(Math.sqrt(motionGravity * Math.abs(pin.offset) / inertiaPerMass), 4.8, 8);
+    const gravity = rate * rate;
+    const drag = 2 * swingDamping * rate;
+    let angle = from;
+    const initialTilt = Math.abs(from - gravityAngle);
+    let velocity = initialTilt > 178 ? direction * .5 : 0;
+    let quiet = 0;
+    const samples = [from];
+    const impacts = [];
+
+    for (let frame = 1; frame <= 300; frame++) {
+      const torquePerInertia = -gravity * Math.sin(radians(angle - gravityAngle));
+      velocity += (torquePerInertia - drag * velocity) * swingStep;
+      const projected = angle + degrees(velocity * swingStep);
+      const atStop = contact && direction * (projected - to) >= 0;
+      const candidate = atStop ? to : projected;
+      angle = sweepClear(angle, candidate, blocked);
+      if (atStop || angle !== candidate) {
+        if (Math.abs(velocity) > .48) impacts.push(frame);
+        velocity = -velocity * rebound;
+      }
+      samples.push(angle);
+      const still = Math.abs(angle - to) <= .55 && Math.abs(velocity) < .11;
+      quiet = still ? quiet + 1 : 0;
+      if (quiet === 3) break;
+    }
+    samples.push(to);
+    return { samples, impacts, sampleMs: swingStep * 1000 };
+  }
+
   function settle(level, previous, mask, broken, trace = false) {
     const angles = previous.angles.slice();
     const motions = trace ? [] : null;
@@ -151,7 +209,11 @@
         if (current === start) continue;
         angles[plate.id] = current / ticks;
         body.shape = shapeAt(current);
-        if (motions) motions.push({ type: "swing", plate: plate.id, from: start / ticks, to: current / ticks, contact });
+        if (motions) {
+          const move = { type: "swing", plate: plate.id, from: start / ticks, to: current / ticks, contact };
+          const path = swingPath(plate, pin, move, target / ticks, angle => blocked(shapeAt(angle * ticks)));
+          motions.push({ ...move, ...path });
+        }
         changed = true;
       }
     }
