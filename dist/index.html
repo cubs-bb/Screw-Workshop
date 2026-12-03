@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="拆下螺丝，释放挡板，在十二道原创关卡里挑战你的拆解顺序。">
+  <title>螺丝工坊 | 拆解益智游戏</title>
+  <link rel="stylesheet" href="workshop.css">
+  <script src="puzzle.js" defer></script>
+  <script src="workshop.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span></div>
+        <div><h1>螺丝工坊</h1><span class="brand-en">SCREW WORKSHOP</span></div>
+      </div>
+      <nav class="mast-actions" aria-label="工坊功能">
+        <button type="button" class="wallet" data-dialog="shop" title="道具商店"><span class="coin" aria-hidden="true"></span><strong id="coins">0</strong><span class="wallet-plus" aria-hidden="true">+</span></button>
+        <button type="button" class="icon-button sound-button" id="sound" aria-label="音效" aria-pressed="true" title="切换音效"><i class="icon icon-sound" aria-hidden="true"></i></button>
+        <button type="button" class="icon-button help-button" data-dialog="help" aria-label="玩法说明" title="玩法说明"><span aria-hidden="true">?</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="game panel" aria-label="拆解台">
+      <div class="game-head">
+        <div>
+          <div class="level-meta"><span id="level-counter" class="eyebrow">第 01 关</span><span id="level-mode" class="mode"></span></div>
+          <h2 id="level-name"></h2>
+        </div>
+        <div class="progress">
+          <div class="progress-label"><span>已拆螺丝</span><strong id="progress-count">0 / 12</strong></div>
+          <progress id="progress-bar" value="0" max="12" aria-label="拆解进度"></progress>
+        </div>
+      </div>
+
+      <section class="sorting" aria-label="分类收纳">
+        <div class="sorting-head"><h3>颜色收纳盒</h3><span id="box-queue"></span></div>
+        <div class="racks" id="racks"></div>
+      </section>
+
+      <div class="board-frame">
+        <div class="board" id="board" role="group" aria-label="关卡挡板和螺丝"></div>
+      </div>
+
+      <div class="buffer">
+        <div class="buffer-copy"><h3>临时暂存</h3><span id="buffer-note">异色螺丝先放这里</span></div>
+        <div class="buffer-right"><div class="buffer-slots" id="buffer-slots"></div><strong id="buffer-count"></strong></div>
+      </div>
+      <div class="game-footer">
+        <p class="status" id="status" role="status"><span class="status-mark" aria-hidden="true">i</span><span id="status-copy"></span></p>
+        <button type="button" class="subtle-button" id="restart"><span aria-hidden="true">↻</span> 重来</button>
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="道具、关卡与补给">
+      <section class="panel tools-panel">
+        <div class="side-head"><h2>工具台</h2><button type="button" class="text-button" id="hint"><i class="icon icon-hint" aria-hidden="true"></i>提示</button></div>
+        <div class="tools" id="tools"></div>
+      </section>
+      <section class="panel stages-panel">
+        <div class="side-head"><h2>关卡</h2><span class="quiet" id="stage-progress"></span></div>
+        <div class="stages" id="stages" aria-label="选择关卡"></div>
+        <div class="stage-key"><span><i class="legend current"></i>当前</span><span><i class="legend done"></i>已通关</span><span><i class="legend bonus"></i>奖励关</span><span><i class="legend hard"></i>挑战关</span></div>
+      </section>
+      <section class="panel supply-panel">
+        <div class="side-head"><h2>工坊补给</h2></div>
+        <div class="daily">
+          <span class="supply-icon"><i class="icon icon-gift" aria-hidden="true"></i></span>
+          <div class="supply-copy"><strong>每日补给</strong><span>每天可领 50 金币</span></div>
+          <button type="button" class="claim-button" id="daily">领取</button>
+        </div>
+        <button type="button" class="collection" data-dialog="collection">
+          <div><strong>螺丝收藏</strong><span id="collection-count"></span></div>
+          <progress id="collection-bar" value="0" max="30" aria-label="螺丝收藏进度"></progress>
+        </button>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <div class="dialog-card">
+      <button type="button" class="icon-button close-dialog" id="close-dialog" aria-label="关闭弹窗">×</button>
+      <span class="dialog-emblem" id="dialog-emblem" aria-hidden="true"></span>
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-body"></div>
+      <div id="dialog-actions" class="dialog-actions"></div>
+    </div>
+  </dialog>
+
+  <noscript><p class="no-script">请启用 JavaScript 后重新打开游戏。</p></noscript>
+</body>
+</html>
