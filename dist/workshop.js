@@ -10,6 +10,7 @@
   const racks = byId("racks");
   const bufferSlots = byId("buffer-slots");
   const storageKey = "screw-workshop-v2";
+  const boardRevision = 2;
   const tools = {
     drill: { name: "钻头", line: "加一个暂存位", detail: "本关增加一个暂存位，最多七个。", price: 45 },
     hammer: { name: "锤子", line: "拆开挡板", detail: "拆开选中的挡板，螺丝留在原处待收纳。", price: 65 },
@@ -18,7 +19,7 @@
   };
 
   function fresh() {
-    return { version: 2, layout: "portrait", index: 0, state: puzzle.initial(levels[0]), cleared: [], coins: 80,
+    return { version: 2, layout: "portrait", boardRevision, index: 0, state: puzzle.initial(levels[0]), cleared: [], coins: 80,
       inventory: { drill: 1, hammer: 1, magnet: 1, box: 1 }, streak: 0, sound: true };
   }
 
@@ -30,9 +31,12 @@
     const current = read(storageKey);
     if (current?.version === 2 && levels[current.index] && current.state?.angles?.length === levels[current.index].plates.length &&
       current.inventory && Array.isArray(current.cleared)) {
-      if (current.layout === "portrait") return { data: current, updated: false };
-      current.state = puzzle.portraitState(levels[current.index], current.state);
+      const isPortrait = current.layout === "portrait";
+      if (isPortrait && current.boardRevision === boardRevision) return { data: current, updated: false };
+      const restore = isPortrait ? puzzle.settledState : puzzle.portraitState;
+      current.state = restore(levels[current.index], current.state);
       current.layout = "portrait";
+      current.boardRevision = boardRevision;
       return { data: current, migrated: true, updated: false };
     }
     const legacy = read("screw-workshop-v1");
@@ -467,7 +471,7 @@
   function selectLevel(index, reset = false) {
     if (!levels[index] || levelLocked(index)) return;
     dialog.close();
-    if (index === save.index && !reset) return;
+    if (index === save.index && !reset && state().status === "playing") return;
     if (presentation) finish(presentation, false);
     if (state().status !== "won" && state().turns > 0) save.streak = 0;
     save.index = index;
@@ -674,5 +678,6 @@
   makeControls();
   if (loaded.migrated) record();
   render();
-  if (state().status === "lost") openDialog("lost");
+  const restoredStatus = state().status;
+  if (restoredStatus === "won" || restoredStatus === "lost") openDialog(restoredStatus);
 })();
