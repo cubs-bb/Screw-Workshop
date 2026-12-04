@@ -481,3 +481,7 @@ dialog::backdrop { background: #1b375c70; backdrop-filter: blur(3px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
 }
+
+.source-footer { margin-top: 12px; font-size: 12px; }
+.source-footer a { display: inline-block; padding: 8px 0; color: var(--muted); text-underline-offset: 3px; }
+.source-footer a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }

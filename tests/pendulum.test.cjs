@@ -3,9 +3,9 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const test = require("node:test");
 const { runInNewContext } = require("node:vm");
-const physics = require("../dist/physics.js");
+const physics = require("../physics.js");
 
-const motionSource = readFileSync(join(__dirname, "../dist/motion.js"), "utf8");
+const motionSource = readFileSync(join(__dirname, "../motion.js"), "utf8");
 
 async function playSwing(event) {
   const queue = new Map();
